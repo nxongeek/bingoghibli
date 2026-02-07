@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Ghibli Checklist</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #2c3e50;
+            --progress-bg: #e0e0e0;
+            --progress-fill: #2ecc71;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #1a5276;
+        }
+
+        .progress-container {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            width: 90%;
+            max-width: 600px;
+            margin-bottom: 30px;
+        }
+
+        .progress-bar-wrapper {
+            height: 20px;
+            background-color: var(--progress-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+
+        #progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--progress-fill);
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .movie-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .movie-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+
+        .poster-container {
+            position: relative;
+            width: 100%;
+            padding-top: 150%; /* Aspect ratio 2:3 */
+            background-color: #ddd;
+        }
+
+        .poster-container img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 0.3s ease, opacity 0.3s ease;
+        }
+
+        .movie-card.watched .poster-container img {
+            filter: grayscale(0);
+            opacity: 1;
+        }
+
+        .movie-card:not(.watched) .poster-container img {
+            filter: grayscale(0.8) brightness(0.7);
+            opacity: 0.8;
+        }
+
+        .movie-info {
+            padding: 12px;
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .movie-title {
+            font-size: 0.95rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+
+        .movie-year {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        .check-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .check-overlay::after {
+            content: '✓';
+            font-weight: bold;
+            color: var(--progress-fill);
+            font-size: 1.2rem;
+            display: none;
+        }
+
+        .movie-card.watched .check-overlay::after {
+            display: block;
+        }
+
+        .movie-card.watched {
+            border: 2px solid var(--progress-fill);
+        }
+
+        @media (max-width: 480px) {
+            .movie-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+                gap: 10px;
+            }
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Studio Ghibli Checklist</h1>
+        <p>Acompanhe sua jornada pelos filmes do Studio Ghibli</p>
+    </header>
+
+    <div class="progress-container">
+        <div class="progress-bar-wrapper">
+            <div id="progress-fill"></div>
+        </div>
+        <div class="progress-text">
+            Você assistiu <span id="watched-count">0</span> de <span id="total-count">0</span> filmes (<span id="percentage">0</span>%)
+        </div>
+    </div>
+
+    <div class="movie-grid" id="movie-grid">
+        <!-- Filmes serão inseridos aqui via JS -->
+    </div>
+
+    <script>
+        const PLACEHOLDER_SVG = 'data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%22200%22%20height%3D%22300%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23cccccc%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20font-family%3D%22Arial%22%20font-size%3D%2218%22%20fill%3D%22%23666666%22%20text-anchor%3D%22middle%22%3ECapa%20Indispon%C3%ADvel%3C%2Ftext%3E%3C%2Fsvg%3E';
+
+        // Dados dos filmes com títulos em português e URLs do TMDB
+        const moviesData = [
+            { id: "nausicaa", title: "Nausicaä do Vale do Vento", year: "1984", image: "https://www.themoviedb.org/t/p/w600_and_h900_face/UkCcG94fX1fKIu6DWzwEfpbxL9.jpg" },
+            { id: "castle", title: "O Castelo no Céu", year: "1986", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/npOnzAbLh6VOIu3naU5QaEcTepo.jpg" },
+            { id: "grave", title: "Túmulo dos Vagalumes", year: "1988", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/qG3RYlIVpTYclR9TYIsy8p7m7AT.jpg" },
+            { id: "totoro", title: "Meu Amigo Totoro", year: "1988", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg" },
+            { id: "kiki", title: "O Serviço de Entregas da Kiki", year: "1989", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/7nO5DUMnGUuXrA4r2h6ESOKQRrx.jpg" },
+            { id: "yesterday", title: "Memórias de Ontem", year: "1991", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/xjJU6rwzLX7Jk8HFQfVW6H5guMC.jpg" },
+            { id: "porco", title: "Porco Rosso: O Último Herói Romântico", year: "1992", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/byKAndF6KQSDpGxp1mTr23jPbYp.jpg" },
+            { id: "pompoko", title: "Pom Poko: A Grande Batalha dos Guaxinins", year: "1994", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/kowo9E1e1JcWLXj9cCvAOFZcy5n.jpg" },
+            { id: "whisper", title: "Sussurros do Coração", year: "1995", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/5E3Hvbu0bg38ouYf6chGftVGqZ7.jpg" },
+            { id: "mononoke", title: "Princesa Mononoke", year: "1997", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/jHWmNr7m544fJ8eItsfNk8fs2Ed.jpg" },
+            { id: "yamadas", title: "Meus Vizinhos, Os Yamadas", year: "1999", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/wTGuHmMIBBgKakY80J1D52VvQKI.jpg" },
+            { id: "spirited", title: "A Viagem de Chihiro", year: "2001", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg" },
+            { id: "cat", title: "O Reino dos Gatos", year: "2002", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/avPMO5cnaGHgLaNiAIhy33WoQLm.jpg" },
+            { id: "howl", title: "O Castelo Animado", year: "2004", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/TkTPELv4kC3u1lkloush8skOjE.jpg" },
+            { id: "earthsea", title: "Contos de Terramar", year: "2006", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/67yYwCPq7NbxSF6BIIXCMD34sY0.jpg" },
+            { id: "ponyo", title: "Ponyo: Uma Amizade que Veio do Mar", year: "2008", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/mikKSEdk5kLhflWXbp4S5mmHsDo.jpg" },
+            { id: "arrietty", title: "O Mundo dos Pequeninos", year: "2010", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/oc2OB2KDmSRDMelKEAA1n4YRQL0.jpg" },
+            { id: "poppy", title: "Da Colina Kokuriko", year: "2011", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/rRLYX4RZIyloHSJwvZKAhphAjiB.jpg" },
+            { id: "wind", title: "Vidas ao Vento", year: "2013", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/jfwSexzlIzaOgxP9A8bTA6t8YYb.jpg" },
+            { id: "kaguya", title: "O Conto da Princesa Kaguya", year: "2013", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/mWRQNlWXYYfd2z4FRm99MsgHgiA.jpg" },
+            { id: "marnie", title: "As Memórias de Marnie", year: "2014", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/vug1dvDI1tSa60Z8qjCuUE7ntkO.jpg" },
+            { id: "turtle", title: "A Tartaruga Vermelha", year: "2016", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/wOBU3SLjQ9358Km9YWYasPZyebp.jpg" },
+            { id: "earwig", title: "Tesourinha e a Bruxa", year: "2021", image: "https://image.tmdb.org/t/p/w600_and_h900_bestv2/sJhFtY3eHuvvACaPpxpzdCLQqpQ.jpg" },
+            { id: "heron", title: "O Menino e a Garça", year: "2023", image: "https://www.themoviedb.org/t/p/w600_and_h900_face/dYwihSnQmCVuIQbuG9n18BK5Iqd.jpg" }
+        ];
+
+        let watchedMovies = JSON.parse(localStorage.getItem('ghibli-watched')) || [];
+
+        function renderMovies() {
+            console.log("Renderizando " + moviesData.length + " filmes");
+            const grid = document.getElementById('movie-grid');
+            grid.innerHTML = '';
+
+            moviesData.forEach(movie => {
+                const isWatched = watchedMovies.includes(movie.id);
+                
+                const card = document.createElement('div');
+                card.className = `movie-card ${isWatched ? 'watched' : ''}`;
+                card.dataset.id = movie.id;
+                
+                card.innerHTML = `
+                    <div class="check-overlay"></div>
+                    <div class="poster-container">
+                        <img src="${movie.image}" alt="${movie.title}" onerror="this.onerror=null;this.src='${PLACEHOLDER_SVG}';">
+                    </div>
+                    <div class="movie-info">
+                        <div class="movie-title">${movie.title}</div>
+                        <div class="movie-year">${movie.year}</div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => toggleWatched(movie.id));
+                grid.appendChild(card);
+            });
+        }
+
+        function toggleWatched(id) {
+            const index = watchedMovies.indexOf(id);
+            if (index > -1) {
+                watchedMovies.splice(index, 1);
+            } else {
+                watchedMovies.push(id);
+            }
+            
+            localStorage.setItem('ghibli-watched', JSON.stringify(watchedMovies));
+            
+            const card = document.querySelector(`.movie-card[data-id="${id}"]`);
+            if (card) {
+                card.classList.toggle('watched');
+            }
+            
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const total = moviesData.length;
+            const watched = watchedMovies.length;
+            const percentage = total > 0 ? Math.round((watched / total) * 100) : 0;
+
+            document.getElementById('watched-count').textContent = watched;
+            document.getElementById('total-count').textContent = total;
+            document.getElementById('percentage').textContent = percentage;
+            document.getElementById('progress-fill').style.width = `${percentage}%`;
+        }
+
+        // Inicializar
+        renderMovies();
+        updateProgress();
+    </script>
+</body>
+</html>
